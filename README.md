@@ -34,3 +34,15 @@ Type /clear to discard the current conversation and /quit to exit. Try "Python w
 This initial release is a terminal interface for the local routing and reasoning components. It does not include the personal Atlas web interface, voice stack, account integrations, or persistent memory. Model answers are fallible. There is no automatic command execution.
 
 Contributions and reproducible bug reports are welcome. Please keep keys and private conversation data out of reports.
+
+## Diagnostics and regression tests
+
+Specialist routing tries the primary Qwen 27B model, then the Qwen 14B fallback if the router is unavailable or returns an invalid selection. The terminal reports which specialists are consulted. Local errors and fallback events are recorded in `atlas-models.log` (rotated, without prompt or response contents).
+
+Run the offline regression suite before changing shared code:
+
+```sh
+python -m unittest -v test_atlas
+```
+
+The tests cover 100 reference expressions across Python, C# and Unity, rejected expressions, primary and fallback routes, and error handling. Network calls are mocked for these tests; passing them does not establish accuracy on arbitrary programming problems.

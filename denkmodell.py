@@ -1,5 +1,6 @@
 import json
 import requests,re
+from model_diagnostics import logger
 def generate(system,msgs,voice,recall):
     q=msgs[-1]['content'] if msgs else ''
     system+="""
@@ -36,8 +37,14 @@ Verbindliche Selbstauskunft für diesen Lauf: Du erhältst Text und bei Sprache 
                 r=requests.post('http://127.0.0.1:11434/api/chat',json=data,timeout=155)
                 r.raise_for_status()
                 txt=r.json()['message']['content'].strip()
-                if txt and not (reasoning and r.json().get("done_reason")=="length"):return ('Ersatzmodell Qwen 3 14B. ' if name=='qwen3:14b' else '')+txt
-        except (requests.RequestException,KeyError,ValueError):continue
+                if txt and not (reasoning and r.json().get("done_reason")=="length"):
+                    if name == 'qwen3:14b':
+                        logger.info("Main model fallback active: %s", name)
+                    return ('Ersatzmodell Qwen 3 14B. ' if name=='qwen3:14b' else '')+txt
+                logger.warning("Main model %s returned no complete answer (reasoning=%s)", name, reasoning)
+        except (requests.RequestException, KeyError, ValueError, TypeError, AttributeError) as exc:
+            logger.warning("Main model %s failed: %s", name, type(exc).__name__)
+    logger.error("All main models unavailable")
     return 'Das lokale Hauptmodell ist gerade nicht erreichbar.'
 
 
